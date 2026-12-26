@@ -99,7 +99,7 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     func applicationWillTerminate(_ notification:Notification) {stopAwake();link?.invalidate();cancelPair();metrics.flush()}
     func applicationDidFinishLaunching(_ notification:Notification) {
         defaults.register(defaults:["keepAwake431":true,"pace43":true,"sync42":true,"nv12":true,"sharp":0.35,"volume":0.45,"scaler42":3,"audio":false])
-        window.title = metrics.ready ? "CaptureView 5.0" : L("CaptureView 5.0 • CSV write error")
+        window.title = metrics.ready ? "CaptureView 5.0.1" : L("CaptureView 5.0.1 • CSV write error")
         window.delegate = self
         window.minSize = NSMakeSize(950,450)
         window.appearance = NSAppearance(named:.darkAqua)

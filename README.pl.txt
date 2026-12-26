@@ -1,17 +1,24 @@
-CaptureView 5.0  •  Mac z Apple Silicon
+CaptureView 5.0.1  •  Mac z Apple Silicon
 
-Rozpakuj plik CaptureView-5.0-macOS-arm64.zip. Zamknij poprzednią aplikację.
-Jeśli masz już starsze CaptureView, zachowaj je do czasu importu profili.
+Rozpakuj plik CaptureView-5.0.1-macOS-arm64.zip. Zamknij poprzednią aplikację.
+Przy aktualizacji z 5.0 wystarczy wymienić aplikację. Jeśli masz wersję
+sprzed 5.0, zachowaj ją do czasu importu profili.
 Przeciągnij nowe CaptureView.app do Aplikacji i uruchom je.
 Aplikacja ma lokalny podpis, bez notaryzacji Apple. Jeśli macOS zablokuje
 pobrany plik, możesz zbudować program ze źródeł za pomocą build.command.
 
-Ustawienia po aktualizacji
+Ustawienia po aktualizacji z wersji sprzed 5.0
 Wersja 5.0 ma nowy identyfikator. macOS może zapytać o dostęp do obrazu
 i dźwięku. W menu CaptureView → Importuj ustawienia… wskaż starszą aplikację
 CaptureView lub plik jej preferencji. Wybierz „Dodaj brakujące”, aby zostawić
 obecne wybory, lub „Zastąp zgodne”, aby przywrócić wcześniejsze profile.
 Po imporcie ponownie uruchom aplikację. Dotychczasowe logi pozostają na Macu.
+
+Co nowego w 5.0.1
+• Wydanie dla Apple Silicon ma ustawiony minimalny system macOS 14.
+• Licencję MIT znajdziesz także w pakiecie aplikacji. W repozytorium są
+  zrzuty ustawień, opis testowanego sprzętu i zasady prywatności.
+• Obraz, dźwięk i generowanie klatek działają tak samo jak w 5.0.
 
 Co nowego w 5.0
 • Naciśnij ⌘0, aby ukrywać paski podczas gry w oknie. Poruszenie myszą
@@ -271,7 +278,7 @@ W trakcie testu utrzymuj ten sam rozmiar okna i ustawienia audio.
 Zmiana tych warunków rozpocznie test na nowo. Ukrycie okna wstrzymuje
 pomiar. Ponowne ⌘3, ⌘P, ⌘Y, ⌘T lub ⌘B przerywa test. Dotychczasowe ustawienia wracają
 po pomiarze. Wyniki trafiają do ~/Library/Logs/CaptureView w plikach
-test-…-v50.txt oraz fps-…-v50.csv. Logi nie zawierają obrazu ani dźwięku.
+test-…-v501.txt oraz fps-…-v501.csv. Logi nie zawierają obrazu ani dźwięku.
 
 P50 to mediana, P95 to wartość, której nie przekracza 95% próbek.
 Czas aplikacji obejmuje drogę od odebrania klatki do prezentacji zgłoszonej

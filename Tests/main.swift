@@ -611,7 +611,7 @@ do {
     precondition(Consent.video.title == (polish ? "Kamera" : "Camera"))
     precondition(L("Missing translation") == "Missing translation")
     if polish {precondition(AppLanguage.translations.count >= 300)}
-    print("CaptureView 5.0 language tests passed", AppLanguage.code)
+    print("CaptureView 5.0.1 language tests passed", AppLanguage.code)
 }
 
 do {
@@ -634,5 +634,5 @@ do {
     let allowed = ProfileImport.settings(sample)
     precondition(Set(allowed.keys) == Set(["sync42","video44.1920x1080.scaler","video44.1920x1080.sharp","captureView.language","guidePage48","mode"]))
     precondition(ProfileImport.settings(["captureView.language":"fr","scaler42":12,"guidePage48":"missing"]).isEmpty)
-    print("CaptureView 5.0 frame chart, localized search and preference import passed",AppLanguage.code)
+    print("CaptureView 5.0.1 frame chart, localized search and preference import passed",AppLanguage.code)
 }
