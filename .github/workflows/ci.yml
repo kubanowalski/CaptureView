@@ -1,0 +1,32 @@
+name: macOS build and tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set Swift module cache
+        run: echo "CAPTUREVIEW_MODULE_CACHE=$RUNNER_TEMP/CaptureViewModuleCache" >> "$GITHUB_ENV"
+      - name: Run Polish and English tests
+        run: ./build.command --test
+      - name: Build and verify the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$(./build.command --build-only | tail -n 1)"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          cmp LICENSE "$app/Contents/Resources/LICENSE.txt"
+          lipo -verify_arch arm64 "$app/Contents/MacOS/CaptureView"
+          otool -l "$app/Contents/MacOS/CaptureView" | grep -E 'minos +14\.0$'
