@@ -1,8 +1,16 @@
-# CaptureView
+<img src="Resources/CaptureView.png" alt="" width="110">
+
+# CaptureView 5.0
 
 A macOS app for playing a console through a USB video capture card. CaptureView opens a live preview, plays the card’s audio and measures frame pacing and latency. It uses Swift, AppKit, AVFoundation, Core Image and Metal.
 
-[Instrukcja po polsku](Czytaj.txt) · English and Polish UI · Version 4.9
+[Instrukcja po polsku](README.pl.txt) · English and Polish UI · [Download for Apple Silicon](https://github.com/kubanowalski/CaptureView/releases/latest)
+
+## Install or upgrade
+
+Download **CaptureView-5.0-macOS-arm64.zip** from [Releases](https://github.com/kubanowalski/CaptureView/releases), extract it, and drag **CaptureView.app** to Applications. This is a local ad hoc build without Apple notarization. If macOS blocks the downloaded app, you can build it locally using the instructions below.
+
+Version 5.0 uses a new bundle identifier. macOS may request camera and microphone access again. To bring over your profiles, keep the old app until you have selected **CaptureView → Import settings…**. Choose the previous CaptureView app or its preferences file, then choose whether to add missing settings or replace matching ones. Reopen the app to apply the imported settings. Existing logs stay in place.
 
 ## Start here
 
@@ -26,18 +34,21 @@ Use **CaptureView → Language / Język** to choose English, Polski or the syste
 The repository contains source code and resources. The build script creates an ad hoc signed app in a temporary directory. It does not install dependencies or modify system settings.
 
 ```bash
-./Uruchom.command --test
-./Uruchom.command --build-only
+./build.command --test
+./build.command --build-only
 ```
 
-The second command prints the app path. Copy that app to your Applications folder if you want to keep it. Running `./Uruchom.command` without arguments builds and launches the preview. The bundle is locally signed and has no Apple notarization.
+The second command prints the app path. Copy that app to your Applications folder if you want to keep it. Running `./build.command` without arguments builds and launches the preview. The bundle is locally signed and has no Apple notarization.
 
 The test script runs the suite in both languages without opening the capture card. Hardware-dependent tests print a skip message where Metal, MetalFX or Core Image is unavailable. Use the in-app comparisons to verify the live preview.
 
 ## Controls
 
+In Options, search all five tabs by typing a term such as **VSync** or **NV12**. Clear the query to return to the current tab. In a narrow window, hover over a toolbar icon to see its action. The benchmark results window lets you copy the full report or go directly to the logs.
+
 | Shortcut | Action |
 | --- | --- |
+| ⌘0 | Auto-hide controls in windowed mode. Move the pointer to reveal them |
 | ⌘1 | Set Direct, NV12, VSync and 720p60 |
 | ⌘2 | Open picture modes |
 | ⌘3 | Compare Direct with Direct + FX using the same frame generation |
@@ -56,8 +67,6 @@ The test script runs the suite in both languages without opening the capture car
 
 P50 is the median and P95 is the 95th percentile. App latency starts when a frame arrives in the app and ends at the presentation time reported by Metal. It excludes console processing, USB transport and panel response time. Generated frames contribute to displayed FPS and pacing, while the latency report tracks original frames.
 
+Orange chart bars mark long intervals using the same thresholds as the reports, about 25 ms at 60 FPS and 50 ms at 30 FPS. The chart resets when its target rate changes.
+
 CaptureView stores CSV metrics and test summaries in `~/Library/Logs/CaptureView`. No images or sound are included in these logs. A PNG is only written when you choose a destination. The app does not stream to a server. After a denied camera or microphone request, explicitly choosing **Ask Again** may reset that single permission for this app.
-
-### Upgrading from PadView
-
-Quit the old version before opening CaptureView. The bundle identifier stays the same to keep saved profiles and preferences. Existing logs remain in `~/Library/Logs/PadView`. macOS may ask for permissions again after a locally signed rebuild.

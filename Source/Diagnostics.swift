@@ -113,7 +113,7 @@ final class Metrics {
         self.path = path
         do {
             try FileManager.default.createDirectory(at:path,withIntermediateDirectories:true)
-            let url = path.appendingPathComponent("fps-\(Int(Date().timeIntervalSince1970))-v49.csv")
+            let url = path.appendingPathComponent("fps-\(Int(Date().timeIntervalSince1970))-v50.csv")
             try Data((Self.header+"\n").utf8).write(to:url,options:.withoutOverwriting)
             file = try FileHandle(forWritingTo:url)
             try file?.seekToEnd()
@@ -125,7 +125,7 @@ final class Metrics {
         io.async {try? self.file?.write(contentsOf:Data((row+"\n").utf8))}
     }
     func summary(_ result:String,id:String) {
-        let url = path.appendingPathComponent("test-\(id)-v49.txt")
+        let url = path.appendingPathComponent("test-\(id)-v50.txt")
         io.async {try? Data(result.utf8).write(to:url,options:.atomic)}
     }
     func flush() {io.sync {try? file?.synchronize()} }

@@ -222,7 +222,7 @@ if let dev = MTLCreateSystemDefaultDevice() {
 
 // Pure decision tests only. Never invoke tccutil or request real permissions.
 for key in Consent.allCases {
-    let own = "local.kuba.PadView4"
+    let own = "com.kubanowalski.CaptureView"
     precondition(key.resetArguments(status:.denied,bundle:own) == ["reset",key.service,own])
     precondition(key.resetArguments(status:.denied,bundle:nil) == nil)
     precondition(key.resetArguments(status:.denied,bundle:"com.other.application") == nil)
@@ -611,5 +611,28 @@ do {
     precondition(Consent.video.title == (polish ? "Kamera" : "Camera"))
     precondition(L("Missing translation") == "Missing translation")
     if polish {precondition(AppLanguage.translations.count >= 300)}
-    print("CaptureView 4.9 language tests passed", AppLanguage.code)
+    print("CaptureView 5.0 language tests passed", AppLanguage.code)
+}
+
+do {
+    var history = FrameHistory()
+    history.append([16.67,33.33,.nan,-1],rate:60)
+    precondition(history.times.count == 2 && history.isLong(33.33) && !history.isLong(16.67))
+    history.append([33.33],rate:30)
+    precondition(history.times.count == 1 && !history.isLong(33.33) && history.isLong(50))
+    history.append(Array(repeating:33.33,count:125),rate:30)
+    precondition(history.times.count == 120)
+    precondition(GuidePage.find("  ").isEmpty && GuidePage.find("zzzzq").isEmpty)
+    precondition(GuidePage.find("vSyNc").contains{$0.command == .vsync})
+    precondition(GuidePage.find("direct fx").contains{$0.index == 4})
+    let sharp = AppLanguage.code == "pl" ? "ostrosc" : "sharpening"
+    precondition(GuidePage.find(sharp).contains{$0.command == .adaptive})
+    let sample:[String:Any] = ["sync42":true,"video44.1920x1080.scaler":4,"video44.1920x1080.sharp":0.62,
+        "captureView.language":"en","NSNavLastRootDirectory":"/some/path","sharp":1.5,"volume":Double.nan,
+        "hudX48":-1.0,"video44.1280x720.scaler":9,"guidePage48":"picture","mode":"1080p 30 FPS",
+        "video44.test.fast":true,"arbitrary":1,"AppleLanguages":["fr"]]
+    let allowed = ProfileImport.settings(sample)
+    precondition(Set(allowed.keys) == Set(["sync42","video44.1920x1080.scaler","video44.1920x1080.sharp","captureView.language","guidePage48","mode"]))
+    precondition(ProfileImport.settings(["captureView.language":"fr","scaler42":12,"guidePage48":"missing"]).isEmpty)
+    print("CaptureView 5.0 frame chart, localized search and preference import passed",AppLanguage.code)
 }

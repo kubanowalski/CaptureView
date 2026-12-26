@@ -57,8 +57,12 @@ extension Preview {
     func installMenus() {
         let menu = NSMenu(), appMenu = NSMenu(), item = NSMenuItem()
         menu.addItem(item);item.submenu = appMenu
+        appMenu.addItem(withTitle:L("About CaptureView"),action:#selector(showAbout),keyEquivalent:"").target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle:L("Import settings…"),action:#selector(importProfiles),keyEquivalent:"").target = self
         appMenu.addItem(withTitle:L("Settings…"),action:#selector(openOptions),keyEquivalent:",").target = self
         appMenu.addItem(withTitle:L("Full Screen"),action:#selector(toggle),keyEquivalent:"f").target = self
+        cleanWindow.target = self;appMenu.addItem(cleanWindow)
         let language = NSMenu(title:"Language / Język")
         let languageItem = NSMenuItem(title:language.title,action:nil,keyEquivalent:"")
         languageItem.submenu = language
@@ -122,7 +126,7 @@ extension Preview {
         }
         func label(_ text:String) -> NSTextField {
             let field = NSTextField(labelWithString:text)
-            field.font = .systemFont(ofSize:11,weight:.medium);field.textColor = .secondaryLabelColor
+            field.font = .systemFont(ofSize:11,weight:.medium);field.textColor = Design.secondary
             return field
         }
         func rule() -> NSBox {
@@ -141,12 +145,14 @@ extension Preview {
         modeButton.imagePosition = .imageTrailing
         modeButton.widthAnchor.constraint(equalToConstant:123).isActive = true
         sharpValue.font = .monospacedDigitSystemFont(ofSize:11,weight:.medium)
-        sharpValue.textColor = .secondaryLabelColor
+        sharpValue.textColor = Design.secondary
+        sharp.trackFillColor = Design.accent;volume.trackFillColor = Design.accent
         sharp.setAccessibilityLabel(L("Sharpness"));volume.setAccessibilityLabel(L("Volume"))
         sound.controlSize = .small;sound.font = .systemFont(ofSize:11,weight:.medium)
         setup(optionsButton,#selector(openOptions),"slider.horizontal.3",L("Return to the last settings tab (⌘,)"))
         setup(testButton,#selector(testShortcut),"waveform.path.ecg",L("Tests and statistics"))
         setup(helpButton,#selector(openHelp),"questionmark.circle",L("Preview setup and help (⌘/)"))
+        optionsButton.contentTintColor = Design.accent
         full.bezelStyle = .rounded;setFullLabel(false)
         full.widthAnchor.constraint(equalToConstant:116).isActive = true
         let space = NSView()
@@ -165,6 +171,11 @@ extension Preview {
         let value = L("Sharpness")+"  \(Int((sharp.doubleValue*100).rounded()))%"
         if sharpValue.stringValue != value {sharpValue.stringValue = value}
         let title = benchmark ? L("Stop") : L("Tests")
+        let icon = benchmark ? "stop.circle.fill":"waveform.path.ecg"
+        if testButton.title != title {
+            testButton.image = NSImage(systemSymbolName:icon,accessibilityDescription:title)
+            testButton.contentTintColor = benchmark ? .systemOrange:nil
+        }
         if testButton.title != title {
             testButton.title = title;testButton.setAccessibilityLabel(title)
             testButton.toolTip = benchmark ? L("Stop the test and restore settings") : L("Tests and statistics")

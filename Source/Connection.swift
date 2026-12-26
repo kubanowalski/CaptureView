@@ -4,19 +4,25 @@ import QuartzCore
 
 extension Preview {
     func installConnectionUI() {
+        let icon = NSImageView(image:Design.icon)
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.widthAnchor.constraint(equalToConstant:94).isActive = true
+        icon.heightAnchor.constraint(equalToConstant:94).isActive = true
         let title = NSTextField(labelWithString:"CaptureView")
-        title.font = .systemFont(ofSize:22,weight:.semibold)
-        note.font = .systemFont(ofSize:14);note.textColor = .secondaryLabelColor
+        title.font = .systemFont(ofSize:26,weight:.bold)
+        note.font = .systemFont(ofSize:14);note.textColor = Design.secondary
         note.alignment = .center
         let again = NSButton(title:L("Refresh card"),target:self,action:#selector(refresh))
         let allow = NSButton(title:L("Camera access"),target:self,action:#selector(askCamera))
         let mic = NSButton(title:L("Microphone access"),target:self,action:#selector(askMic))
         let buttons = NSStackView(views:[again,allow,mic]);buttons.spacing = 12
-        let panel = NSStackView(views:[title,note,buttons]);panel.orientation = .vertical
+        again.contentTintColor = Design.accent
+        let panel = NSStackView(views:[icon,title,note,buttons]);panel.orientation = .vertical
+        panel.setCustomSpacing(4,after:icon)
         panel.spacing = 17;panel.alignment = .centerX
         panel.translatesAutoresizingMaskIntoConstraints = false
         cover.translatesAutoresizingMaskIntoConstraints = false
-        cover.wantsLayer = true;cover.layer?.backgroundColor = NSColor(white:0.065,alpha:1).cgColor
+        Design.style(cover,background:Design.canvas)
         cover.addSubview(panel)
         window.contentView!.addSubview(cover,positioned:.above,relativeTo:screen)
         NSLayoutConstraint.activate([

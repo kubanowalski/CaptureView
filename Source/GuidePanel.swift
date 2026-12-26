@@ -16,7 +16,10 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
     private var page:GuidePage = .picture
     private var lastRows:[Row] = []
     private var displayed:[GuideEntry] = []
-    private let width:CGFloat = 548
+    private let width:CGFloat = 570
+    private let search = NSSearchField()
+    private var query = ""
+    private var scrollOffsets = [GuidePage:CGFloat]()
     private struct Row:Equatable {
         var title:String
         var hint = ""
@@ -35,20 +38,27 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
     override func loadView() {
         let root = NSView(frame:NSRect(x:0,y:0,width:width,height:600))
         root.appearance = NSAppearance(named:.darkAqua)
+        Design.style(root,background:Design.surface)
         view = root
+        search.placeholderString = L("Search all tabs")
+        search.setAccessibilityLabel(L("Search all tabs"))
+        search.sendsSearchStringImmediately = true
+        search.sendsWholeSearchString = false
+        search.target = self;search.action = #selector(filterChanged)
+        pageTitle.lineBreakMode = .byTruncatingTail
         tabs.target = self;tabs.action = #selector(switchPage)
         tabs.segmentStyle = .rounded;tabs.segmentDistribution = .fillEqually
         tabs.setAccessibilityLabel(L("Settings and help sections"))
         pageTitle.font = .systemFont(ofSize:19,weight:.bold)
-        caption.font = .systemFont(ofSize:12);caption.textColor = .secondaryLabelColor
-        footer.font = .systemFont(ofSize:12,weight:.medium);footer.textColor = .secondaryLabelColor
+        caption.font = .systemFont(ofSize:12);caption.textColor = Design.secondary
+        footer.font = .systemFont(ofSize:12,weight:.medium);footer.textColor = Design.accent
         footer.lineBreakMode = .byTruncatingTail
         let close = NSButton(title:L("Done"),target:self,action:#selector(dismissGuide))
         close.bezelStyle = .rounded
         scrolling.drawsBackground = false;scrolling.hasVerticalScroller = true
         scrolling.autohidesScrollers = true;scrolling.borderType = .noBorder
         let divider = NSBox();divider.boxType = .separator
-        for v in [tabs,pageTitle,caption,scrolling,footer,close,divider] as [NSView] {
+        for v in [tabs,pageTitle,caption,scrolling,footer,close,divider,search] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false;root.addSubview(v)
         }
         NSLayoutConstraint.activate([
@@ -57,6 +67,10 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
             tabs.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-16),
             pageTitle.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:21),
             pageTitle.topAnchor.constraint(equalTo:tabs.bottomAnchor,constant:15),
+            search.centerYAnchor.constraint(equalTo:pageTitle.centerYAnchor),
+            search.trailingAnchor.constraint(equalTo:tabs.trailingAnchor),
+            search.widthAnchor.constraint(equalToConstant:202),
+            pageTitle.trailingAnchor.constraint(lessThanOrEqualTo:search.leadingAnchor,constant:-10),
             caption.leadingAnchor.constraint(equalTo:pageTitle.leadingAnchor),
             caption.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-18),
             caption.topAnchor.constraint(equalTo:pageTitle.bottomAnchor,constant:4),
@@ -77,7 +91,18 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
     func showLast(anchor:NSView) {
         show(.restored(owner.defaults.string(forKey:"guidePage48")),anchor:anchor)
     }
+    private func rememberScroll() {
+        if query.isEmpty && !displayed.isEmpty {scrollOffsets[page] = scrolling.contentView.bounds.origin.y}
+    }
+    @objc private func filterChanged() {
+        let value = search.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard value != query else {return}
+        rememberScroll()
+        query = value;refresh(force:true)
+    }
     private func selectPage(_ section:GuidePage) {
+        if popup.isShown {rememberScroll()}
+        query = "";search.stringValue = ""
         page = section
         tabs.selectedSegment = section.rawValue
         owner.defaults.set(String(describing:section),forKey:"guidePage48")
@@ -91,7 +116,7 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
         selectPage(section)
         if !popup.isShown {popup.show(relativeTo:anchor.bounds,of:anchor,preferredEdge:.minY)}
     }
-    func popoverDidClose(_ notification:Notification) {owner.reveal()}
+    func popoverDidClose(_ notification:Notification) {rememberScroll();owner.reveal()}
     @objc func dismissGuide() {popup.performClose(nil)}
     @objc func switchPage() {
         selectPage(GuidePage(rawValue:tabs.selectedSegment) ?? .picture)
@@ -185,7 +210,7 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
         let app = owner
         let current = app.actualScaler == "—" ? app.requested:app.actualScaler
         footer.stringValue = app.measuring && app.cover.isHidden ? L("On screen   ·   ")+current+"   ·   "+app.lastPixel+(app.usingSync ? "   ·   VSync":"") : L("Preview inactive")
-        let entries = page.entries
+        let entries = query.isEmpty ? page.entries : GuidePage.find(query)
         let rows = entries.map(describe)
         guard force || rows != lastRows else {return}
         pageTitle.stringValue = page.title
@@ -196,16 +221,20 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
             L("Test in full screen and move the camera in the game."),
             L("Choose your gaming settings and learn what the numbers mean.")
         ][page.rawValue]
+        if !query.isEmpty {
+            pageTitle.stringValue = L("Search results")+"  ·  "+String(rows.count)
+            caption.stringValue = rows.isEmpty ? L("No matches. Try a shorter search or clear the field.") : L("Results from all tabs. Clear the field to return.")
+        }
         displayed = entries;lastRows = rows
-        let oldY = force ? 0:scrolling.contentView.bounds.origin.y
+        let oldY = force ? (query.isEmpty ? scrollOffsets[page] ?? 0 : 0) : scrolling.contentView.bounds.origin.y
         let body = PageBody(frame:NSRect(x:0,y:0,width:width-18,height:1))
         var y:CGFloat = 4
-        if app.benchmark && page == .diagnostics {
+        if app.benchmark && (page == .diagnostics || !query.isEmpty) {
             let stop = NSButton(title:L("Stop current test"),target:self,action:#selector(stopTest))
             stop.bezelStyle = .rounded;stop.frame = NSRect(x:16,y:y,width:210,height:32);body.addSubview(stop);y += 40
         }
         for (i,row) in rows.enumerated() {
-            if let cmd = entries[i].command {
+            if query.isEmpty,let cmd = entries[i].command {
                 let section:[GuideCommand:String] = [.preset:L("Additional settings"),.overlay:L("Diagnostics"),.camera:L("macOS permissions"),.snapshot:L("Screenshot")]
                 if let title = section[cmd] {
                     let label = NSTextField(labelWithString:title)
@@ -244,9 +273,9 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
         let slot:CGFloat = entry.button != nil ? 110:entry.command != nil ? 85:0
         let textW = w-24-slot
         let tile = PageBody(frame:NSRect(x:14,y:y,width:w,height:1))
-        tile.wantsLayer = true;tile.layer?.cornerRadius = 11
-        tile.layer?.backgroundColor = (selected ? NSColor.systemMint.withAlphaComponent(0.13) : NSColor.white.withAlphaComponent(0.046)).cgColor
-        if selected {tile.layer?.borderWidth = 1;tile.layer?.borderColor = NSColor.systemMint.withAlphaComponent(0.4).cgColor}
+        tile.wantsLayer = true;tile.layer?.cornerRadius = 12;tile.layer?.cornerCurve = .continuous
+        tile.layer?.backgroundColor = (selected ? Design.accent.withAlphaComponent(0.13) : NSColor.white.withAlphaComponent(0.046)).cgColor
+        if selected {tile.layer?.borderWidth = 1;tile.layer?.borderColor = Design.accent.withAlphaComponent(0.4).cgColor}
         body.addSubview(tile)
         var offset:CGFloat = 10
         func line(_ value:String,_ font:NSFont,_ color:NSColor,_ width:CGFloat) {
@@ -258,8 +287,8 @@ final class GuidePanel:NSViewController,NSPopoverDelegate {
             label.frame = NSRect(x:12,y:offset,width:width,height:h)
             tile.addSubview(label);offset += h+3
         }
-        line(row.title,.systemFont(ofSize:13,weight:.semibold),selected ? .systemMint:.labelColor,textW)
-        line(entry.body,.systemFont(ofSize:12.5),NSColor(white:0.83,alpha:1),textW)
+        line(row.title,.systemFont(ofSize:13,weight:.semibold),selected ? Design.accent:.labelColor,textW)
+        line(entry.body,.systemFont(ofSize:12.5),Design.secondary,textW)
         if !row.hint.isEmpty {line(row.hint,.systemFont(ofSize:12,weight:.medium),.systemOrange,textW)}
         let height = offset+6
         tile.frame.size.height = height

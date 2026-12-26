@@ -1,17 +1,33 @@
-CaptureView 4.9  •  Mac z Apple Silicon
+CaptureView 5.0  •  Mac z Apple Silicon
 
-Zamknij poprzednią wersję. Uruchom CaptureView.app i poczekaj na podgląd.
-Aplikacja odczyta zapisane ustawienia. Opcje pamiętają ostatnią zakładkę.
-Generowanie klatek nadal korzysta z algorytmu 4.6.
+Rozpakuj plik CaptureView-5.0-macOS-arm64.zip. Zamknij poprzednią aplikację.
+Jeśli masz już starsze CaptureView, zachowaj je do czasu importu profili.
+Przeciągnij nowe CaptureView.app do Aplikacji i uruchom je.
+Aplikacja ma lokalny podpis, bez notaryzacji Apple. Jeśli macOS zablokuje
+pobrany plik, możesz zbudować program ze źródeł za pomocą build.command.
 
-Co zmieniło się w 4.9
-CaptureView to nowa nazwa aplikacji PadView. Profile obrazu i skróty zostają.
+Ustawienia po aktualizacji
+Wersja 5.0 ma nowy identyfikator. macOS może zapytać o dostęp do obrazu
+i dźwięku. W menu CaptureView → Importuj ustawienia… wskaż starszą aplikację
+CaptureView lub plik jej preferencji. Wybierz „Dodaj brakujące”, aby zostawić
+obecne wybory, lub „Zastąp zgodne”, aby przywrócić wcześniejsze profile.
+Po imporcie ponownie uruchom aplikację. Dotychczasowe logi pozostają na Macu.
+
+Co nowego w 5.0
+• Naciśnij ⌘0, aby ukrywać paski podczas gry w oknie. Poruszenie myszą
+  przywraca je na chwilę. Kolejne ⌘0 pozostawia je na stałe.
+• Szukaj w Opcjach po nazwie lub opisie. Wpisz np. „VSync” lub „ostrosc”.
+  Po wyczyszczeniu pola wrócisz do poprzedniego miejsca.
+• W wąskim oknie najedź na ikonę w pasku narzędzi, aby zobaczyć jej opis.
+• Pomarańczowe słupki wykresu oznaczają długie odstępy. Próg wynosi około
+  25 ms dla 60 FPS lub 50 ms dla 30 FPS. Ten sam próg obowiązuje w raportach.
+• W oknie wyników możesz skopiować raport lub otworzyć folder logów.
+
+Język
 W menu CaptureView → Language / Język wybierz Polski, English albo język
 systemu. Zamknij i otwórz aplikację, aby zastosować wybór. Przy ustawieniu
 systemowym aplikacja używa pierwszego obsługiwanego języka macOS. Domyślnym
 językiem w przypadku braku polskiego i angielskiego jest angielski.
-Stare pomiary pozostają w ~/Library/Logs/PadView. Nowe otworzysz przez ⌘L.
-Aplikacja ma lokalny podpis. macOS może ponownie poprosić o dostęp do karty.
 
 Obsługa panelu
 • Po zmianie trybu i użyciu przełączników panel pozostaje otwarty.
@@ -255,7 +271,7 @@ W trakcie testu utrzymuj ten sam rozmiar okna i ustawienia audio.
 Zmiana tych warunków rozpocznie test na nowo. Ukrycie okna wstrzymuje
 pomiar. Ponowne ⌘3, ⌘P, ⌘Y, ⌘T lub ⌘B przerywa test. Dotychczasowe ustawienia wracają
 po pomiarze. Wyniki trafiają do ~/Library/Logs/CaptureView w plikach
-test-…-v49.txt oraz fps-…-v49.csv. Logi nie zawierają obrazu ani dźwięku.
+test-…-v50.txt oraz fps-…-v50.csv. Logi nie zawierają obrazu ani dźwięku.
 
 P50 to mediana, P95 to wartość, której nie przekracza 95% próbek.
 Czas aplikacji obejmuje drogę od odebrania klatki do prezentacji zgłoszonej
@@ -267,5 +283,5 @@ oraz odstęp P95 nieprzekraczający około 1,5 okresu najszybszego wejścia.
 Wskazanie w aplikacji nie uwzględnia indywidualnych preferencji kolorów.
 
 Kod Swift i testy znajdziesz w folderach Source oraz Tests.
-Uruchom.command jest opcjonalny. Wymaga narzędzi Apple Command Line Tools.
-W folderze projektu bash Uruchom.command --test uruchamia testy bez kamery.
+build.command jest opcjonalny. Wymaga narzędzi Apple Command Line Tools.
+W folderze projektu bash build.command --test uruchamia testy bez kamery.

@@ -6,7 +6,6 @@
 *.csv
 test-*-v*.txt
 CaptureView-*.png
-PadView-*.png
 .build/
 build/
 DerivedData/

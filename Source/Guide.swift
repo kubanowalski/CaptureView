@@ -45,6 +45,8 @@ enum GuidePage:Int,CaseIterable {
             .action(.logs,L("Results and logs"),L("Opens the folder containing test summaries and CSV measurements. Logs contain no audio or video."),L("Open"))
         ]
         case .help:return [
+            .note(L("Play in a window"),L("Use ⌘0 to auto-hide the controls while playing in a window. Move the pointer to show them. Press ⌘0 again to keep them visible.")),
+            .note(L("Reading the graph"),L("Each bar is the time between two frames. Orange marks long gaps, about 25 ms at 60 FPS or 50 ms at 30 FPS. Drag the graph to reposition it. Double-click to reset.")),
             .note(L("Change the language"),L("Choose CaptureView → Language / Język, then reopen the app. You can use English, Polish or your system preference.")),
             .note(L("Want more responsive controls?"),L("Select 720p60 and Direct. Press ⌘1 to set both or ⌘2 to change the picture mode. This is a good starting point for precise aiming.")),
             .note(L("Want to see more detail?"),L("Select 1080p30 and Direct. Compare it with Direct + FX in full screen. Sharpness emphasizes edges. Lower it if you see halos around text.")),
@@ -95,5 +97,25 @@ enum GuideLabel {
         let speed = limited ? "60 → 30" : abs(fps-fps.rounded()) < 0.005 ? String(Int(fps.rounded())) : String(format:"%.2f",fps)
         let code = ["420v":"NV12","420f":L("NV12 full"),"2vuy":"UYVY","yuvs":"YUYV"][subtype] ?? subtype
         return "\(size)  ·  \(speed) FPS  ·  \(code)"
+    }
+}
+
+extension GuidePage {
+    private static let searchIndex = allCases.flatMap { page in
+        page.entries.map{ (entry:$0,title:normalized($0.title),body:normalized($0.body)) }
+    }
+    private static func normalized(_ text:String) -> String {
+        text.folding(options:[.diacriticInsensitive,.caseInsensitive],locale:Locale(identifier:"en_US_POSIX"))
+            .replacingOccurrences(of:"ł",with:"l")
+    }
+    static func find(_ query:String) -> [GuideEntry] {
+        let terms = normalized(query).split(whereSeparator:{$0.isWhitespace}).map(String.init)
+        guard !terms.isEmpty else {return []}
+        var titles = [GuideEntry](),descriptions = [GuideEntry]()
+        for row in searchIndex {
+            if terms.allSatisfy({row.title.contains($0)}) {titles.append(row.entry)}
+            else if terms.allSatisfy({row.title.contains($0) || row.body.contains($0)}) {descriptions.append(row.entry)}
+        }
+        return titles+descriptions
     }
 }

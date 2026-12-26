@@ -48,20 +48,26 @@ final class PerformanceView:NSView {
     }
     private let title = NSTextField(labelWithString:L("CaptureView    /    Waiting for video"))
     private let info = NSTextField(labelWithString:"")
-    private var points:[Double] = []
+    private let fpsValue = NSTextField(labelWithString:"— FPS")
+    private var history = FrameHistory()
     override init(frame:NSRect) {
         super.init(frame:frame)
-        wantsLayer = true
-        layer?.backgroundColor = NSColor(white:0.035,alpha:0.88).cgColor
+        Design.style(self,background:Design.canvas.withAlphaComponent(0.94),border:true)
         layer?.cornerRadius = 12
-        for label in [title,info] {
+        for label in [title,info,fpsValue] {
+            label.lineBreakMode = .byTruncatingTail
             label.font = NSFont.monospacedDigitSystemFont(ofSize:12,weight:.medium)
             label.textColor = .white
             addSubview(label)
         }
-        title.frame = NSRect(x:14,y:87,width:365,height:18)
-        title.textColor = .systemMint
-        info.frame = NSRect(x:14,y:64,width:365,height:19)
+        fpsValue.font = .monospacedDigitSystemFont(ofSize:16,weight:.bold)
+        fpsValue.frame = NSRect(x:284,y:84,width:87,height:23)
+        fpsValue.alignment = .right;fpsValue.textColor = Design.accent
+        title.frame = NSRect(x:14,y:86,width:266,height:18)
+        title.font = .systemFont(ofSize:12,weight:.semibold)
+        info.frame = NSRect(x:14,y:64,width:357,height:19)
+        info.font = .monospacedDigitSystemFont(ofSize:11.5,weight:.medium)
+        info.textColor = Design.secondary
     }
     required init?(coder:NSCoder) {fatalError()}
     override func hitTest(_ point:NSPoint) -> NSView? {
@@ -86,20 +92,23 @@ final class PerformanceView:NSView {
     override func mouseUp(with event:NSEvent) {
         if dragStart != nil {persist();dragStart = nil}
     }
-    func update(_ name:String,_ text:String,_ intervals:[Double]) {
-        title.stringValue = name; info.stringValue = text
-        points = Array((points+intervals).suffix(120))
+    func update(_ name:String,_ text:String,_ intervals:[Double],rate:Int,fps:Double) {
+        title.stringValue = name;info.stringValue = text
+        title.toolTip = name;info.toolTip = text
+        fpsValue.stringValue = String(format:"%.1f FPS",fps)
+        history.append(intervals,rate:rate)
         needsDisplay = true
     }
-    func reset() {points = [];needsDisplay = true}
+    func reset() {history = FrameHistory();fpsValue.stringValue = "— FPS";needsDisplay = true}
     override func draw(_ dirtyRect:NSRect) {
+        let points = history.times
         let w = bounds.width-28
         for ms in [16.67,33.33] {
             NSColor.white.withAlphaComponent(0.18).setFill()
             NSRect(x:14,y:11+ms*0.88,width:w,height:1).fill()
         }
         for (i,t) in points.enumerated() {
-            (t > 39 ? NSColor.systemOrange : NSColor.systemMint).setFill()
+            (history.isLong(t) ? NSColor.systemOrange : Design.accent).setFill()
             NSRect(x:14+Double(120-points.count+i)*w/120,y:11,width:2,height:max(1,min(48,t*0.88))).fill()
         }
     }

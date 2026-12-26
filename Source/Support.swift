@@ -16,7 +16,7 @@ enum Consent:CaseIterable {
         }
     }
     func resetArguments(status:AVAuthorizationStatus,bundle:String?) -> [String]? {
-        guard status == .denied,let bundle,bundle == "local.kuba.PadView4" else {return nil}
+        guard status == .denied,let bundle,bundle == "com.kubanowalski.CaptureView" else {return nil}
         return ["reset",service,bundle]
     }
     func showSettings() {

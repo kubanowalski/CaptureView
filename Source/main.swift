@@ -58,6 +58,8 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     let optionsButton = NSButton(title:L("Options"),target:nil,action:nil)
     let testButton = NSButton(title:L("Tests"),target:nil,action:nil)
     let helpButton = NSButton(title:L("Help"),target:nil,action:nil)
+    var compactTools = false
+    let cleanWindow = NSMenuItem(title:L("Auto-hide controls in window"),action:#selector(toggleCleanWindow),keyEquivalent:"0")
     let sharpValue = NSTextField(labelWithString:"")
     let refreshItem = NSMenuItem(title:L("Refresh card"),action:#selector(refresh),keyEquivalent:"r")
     let logsItem = NSMenuItem(title:L("Open logs"),action:#selector(logs),keyEquivalent:"l")
@@ -74,7 +76,7 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     lazy var commands = gpu.makeCommandQueue()!
     lazy var context = CIContext(mtlCommandQueue:commands,options:[.cacheIntermediates:false])
     lazy var screen = MTKView(frame:.zero,device:gpu)
-    let window = NSWindow(contentRect:NSMakeRect(0,0,1104,700),styleMask:[.titled,.closable,.resizable,.miniaturizable],backing:.buffered,defer:false)
+    let window = NSWindow(contentRect:NSMakeRect(0,0,1160,748),styleMask:[.titled,.closable,.resizable,.miniaturizable],backing:.buffered,defer:false)
     let modes = NSPopUpButton(), scaler = NSPopUpButton()
     let sharp = NSSlider(value:0.35,minValue:0,maxValue:1,target:nil,action:nil)
     let volume = NSSlider(value:0.45,minValue:0,maxValue:1,target:nil,action:nil)
@@ -97,10 +99,12 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     func applicationWillTerminate(_ notification:Notification) {stopAwake();link?.invalidate();cancelPair();metrics.flush()}
     func applicationDidFinishLaunching(_ notification:Notification) {
         defaults.register(defaults:["keepAwake431":true,"pace43":true,"sync42":true,"nv12":true,"sharp":0.35,"volume":0.45,"scaler42":3,"audio":false])
-        window.title = metrics.ready ? "CaptureView 4.9" : L("CaptureView 4.9 • CSV write error")
+        window.title = metrics.ready ? "CaptureView 5.0" : L("CaptureView 5.0 • CSV write error")
         window.delegate = self
-        window.minSize = NSMakeSize(1090,450)
+        window.minSize = NSMakeSize(950,450)
         window.appearance = NSAppearance(named:.darkAqua)
+        window.backgroundColor = Design.canvas
+        window.titlebarAppearsTransparent = true
         window.collectionBehavior = .fullScreenPrimary
         window.acceptsMouseMovedEvents = true
         installMenus()
@@ -153,13 +157,13 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         stats.lineBreakMode = .byTruncatingTail
         stats.setContentCompressionResistancePriority(.init(600),for:.horizontal)
         stats.font = .monospacedDigitSystemFont(ofSize:12,weight:.medium)
-        stats.textColor = .secondaryLabelColor
+        stats.textColor = Design.secondary
         stats.toolTip = L("The change count is an estimate. Still scenes and slow movements can look identical.")
         status.font = .monospacedDigitSystemFont(ofSize:13,weight:.semibold)
         status.lineBreakMode = .byTruncatingTail
         status.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
         for v in [screen,top,bottom] {v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v)}
-        for v in [top,bottom] {v.wantsLayer = true; v.layer?.backgroundColor = NSColor(white:0.10,alpha:0.96).cgColor}
+        for v in [top,bottom] {Design.style(v,background:Design.surface.withAlphaComponent(0.98))}
         bar.translatesAutoresizingMaskIntoConstraints = false; top.addSubview(bar)
         for v in [stats,status] {v.translatesAutoresizingMaskIntoConstraints = false; bottom.addSubview(v)}
         topInset = screen.topAnchor.constraint(equalTo:root.topAnchor,constant:64)
@@ -179,7 +183,7 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         window.center(); window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
         monitor = NSEvent.addLocalMonitorForEvents(matching:[.mouseMoved,.leftMouseDown,.leftMouseDragged]) { [weak self] event in
-            if let self, event.window == self.window && self.fullscreen {self.reveal()}
+            if let self, event.window == self.window && self.autoHideBars {self.reveal()}
             return event
         }
         capture.draw = { [weak self] in
@@ -205,7 +209,7 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
             if ok && self.choices.indices.contains(self.modes.indexOfSelectedItem) {self.defaults.set(self.choices[self.modes.indexOfSelectedItem].name,forKey:"mode")}
             self.reveal()
         }
-        installed = true
+        installed = true;fitToolbar()
         access(.video,explicit:false)
         Timer.scheduledTimer(withTimeInterval:1,repeats:true) { [weak self] _ in self?.report() }
     }
@@ -244,7 +248,7 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         sound.state = .off
         access(.audio,explicit:true)
     }
-    func windowDidResize(_ notification:Notification) {hud.reposition()}
+    func windowDidResize(_ notification:Notification) {hud.reposition();fitToolbar()}
     func windowDidChangeOcclusionState(_ notification:Notification) {
         settle = 2;hud.reset()
         if !window.occlusionState.contains(.visible) {stopAwake();stopPacing()}
@@ -266,16 +270,16 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     }
     func windowWillExitFullScreen(_ notification:Notification) {
         hide?.invalidate();top.isHidden = false;bottom.isHidden = false
-        topInset.constant = 64;bottomInset.constant = -36;setFullLabel(false)
+        setFullLabel(false)
     }
-    func windowDidExitFullScreen(_ notification:Notification) {reveal()}
+    func windowDidExitFullScreen(_ notification:Notification) {applyBarLayout();reveal()}
     func reveal() {
         hide?.invalidate();top.isHidden = false;bottom.isHidden = false
-        guard fullscreen else {return}
+        guard autoHideBars else {return}
         hide = Timer.scheduledTimer(withTimeInterval:2.5,repeats:false) { [weak self] _ in
-            guard let self,self.fullscreen,self.measuring,!self.guide.popup.isShown else {return}
+            guard let self,self.autoHideBars,self.measuring,self.cover.isHidden,!self.guide.popup.isShown else {return}
             self.top.isHidden = true;self.bottom.isHidden = true
-            if self.window.isKeyWindow {NSCursor.setHiddenUntilMouseMoves(true)}
+            if self.fullscreen && self.window.isKeyWindow {NSCursor.setHiddenUntilMouseMoves(true)}
         }
     }
     @objc func playDirect() {
@@ -405,11 +409,10 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
             }
             let summary = results.joined(separator:"\n\n") + "\n\n" + tip + extra + (failedMotion ? L(" Frame generation disabled.") : L(" Settings restored."))
             let compact = motionTestKind == .renderers && !failedMotion
-            alert.informativeText = compact ? tip+L("\n\nSettings restored.") : summary
+            let visibleReport = compact ? tip+L("\n\nSettings restored.") : summary
             let heading = (modes.titleOfSelectedItem ?? "") + L("   Output ") + lastPixel + "   " + String(Int(testCanvas.width)) + " × " + String(Int(testCanvas.height))
             metrics.summary(heading + "\n" + alert.messageText + "\n\n" + summary + "\n",id:id)
-            alert.accessoryView = NSView(frame:NSRect(x:0,y:0,width:470,height:1))
-            alert.beginSheetModal(for:window)
+            displayReport(alert,heading:heading,text:visibleReport,fullReport:heading+"\n"+alert.messageText+"\n\n"+summary)
         }
     }
     func report() {
@@ -460,7 +463,7 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         fields += [number(percentile(s.combinedIntervals,0.99)),String(s.combinedIntervals.filter{FrameGap.long($0,hz:panelHz)}.count)]
         fields += [String(s.missingPresentation),String(s.commandErrors),benchmark ? String(trialIndex+1):"",String(guide.popup.isShown)]
         metrics.write(fields)
-        status.textColor = matched && input > mode.fps*0.9 ? .labelColor : .systemOrange
+        status.textColor = matched && input > mode.fps*0.9 ? Design.accent : .systemOrange
         let source = rate.limited(mode.fps) ? L("Card %.1f of 60 FPS") : L("Card %.1f FPS")
         let extra = sampledRoute.interpolates ? String(format:L("  (+%.1f from GPU)"),Double(s.generated)/dt) : ""
         status.stringValue = s.received == 0 ? L("No video from card") : (matched ? "" : L("Different mode  ·  ")) + size + String(format:"   "+source+L("   →   Display %.1f FPS"),input,totalFPS) + extra
@@ -488,7 +491,10 @@ final class Preview:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         }
         let tag = benchmark ? (motionTestKind == .renderers ? "" : testingMotion ? legs[trialIndex].shortName+" " : testingRoute ? (trialIndex == 0 ? "4.3.1 " : "4.4.1 ") : "") + "Test \(trialIndex+1)/\(legs.count)   \(Int(trial.seconds))/\(Int(trialLength)) s" : s.pixel
         let detail = "P50 \(delay)   P95 \(p95.isEmpty ? "—" : p95)   GPU \(gpuTime.isEmpty ? "—" : gpuTime) ms   "+L("Drops")+" \(s.drops+s.skipped+s.busy)"
-        if !hud.isHidden {hud.update("\(tag)   ·   \(path)   ·   \(Int(totalFPS.rounded())) FPS",detail,sampledRoute.interpolates ? s.combinedIntervals:s.intervals)}
+        if !hud.isHidden {
+            hud.update(tag+"   ·   "+path,detail,sampledRoute.interpolates ? s.combinedIntervals:s.intervals,
+                       rate:panelHz,fps:totalFPS)
+        }
         if benchmark && (testCanvas != canvas || testFull != fullscreen || testSound != soundOn) {
             // Restart all legs when a user changes test conditions.
             testCanvas = canvas;testFull = fullscreen;testSound = soundOn
