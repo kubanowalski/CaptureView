@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>CaptureView</string>
+<key>CFBundleIdentifier</key><string>local.kuba.PadView4</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleDisplayName</key><string>CaptureView</string>
+<key>CFBundleName</key><string>CaptureView</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>490</string>
+<key>CFBundleShortVersionString</key><string>4.9</string>
+<key>NSCameraUsageDescription</key><string>Preview video from a USB capture card without recording.</string>
+<key>NSMicrophoneUsageDescription</key><string>Play audio from the USB capture card without recording.</string>
+</dict></plist>

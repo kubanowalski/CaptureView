@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+tmp=$(mktemp -d)
+app="$tmp/CaptureView.app"
+cache="${CAPTUREVIEW_MODULE_CACHE:-${PADVIEW_MODULE_CACHE:-$tmp/cache}}"
+plutil -lint Source/Info.plist Resources/*/*.strings >/dev/null
+if [[ "${1:-}" = --test ]]; then
+    swiftc -O -D CAPTUREVIEW_TESTS -module-cache-path "$cache" Source/{Audio,Diagnostics,Picture,Capture,Spatial,Performance,Direct,Support,ScreenAwake,Timing,Motion,Guide,Localization}.swift Tests/main.swift -o "$tmp/Tests"
+    for language in pl en; do
+        "$tmp/Tests" "$language" "$PWD/Resources"
+    done
+    exit
+fi
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp Source/Info.plist "$app/Contents"
+cp -RX Resources/*.lproj "$app/Contents/Resources/"
+swiftc -O -module-cache-path "$cache" Source/*.swift -o "$app/Contents/MacOS/CaptureView"
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
+echo "$app"
+if [[ "${1:-}" != --build-only ]]; then open "$app"; fi

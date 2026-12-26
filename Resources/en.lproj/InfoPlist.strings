@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Preview video from a USB capture card without recording.";
+"NSMicrophoneUsageDescription" = "Play audio from the USB capture card without recording.";
