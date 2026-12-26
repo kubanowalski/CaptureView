@@ -28,5 +28,5 @@ jobs:
           app="$(./build.command --build-only | tail -n 1)"
           codesign --verify --deep --strict --verbose=2 "$app"
           cmp LICENSE "$app/Contents/Resources/LICENSE.txt"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/CaptureView"
+          lipo "$app/Contents/MacOS/CaptureView" -verify_arch arm64
           otool -l "$app/Contents/MacOS/CaptureView" | grep -E 'minos +14\.0$'
